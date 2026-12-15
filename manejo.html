@@ -821,7 +821,9 @@ async function excluirNaPlanilha(payload){
 
 // Busca os dados na planilha e atualiza o sistema. Usado tanto na abertura
 // quanto no botão "Atualizar" e depois de cada novo registro.
+let ultimaSync = 0;
 async function sincronizar(mostrarErro){
+  ultimaSync = Date.now();
   try{
     const brutos = await fetchFromSheet();
     registros = brutos.registros.map((r, i) => ({ ...r, _idx: i }));
@@ -1462,6 +1464,42 @@ $('btnSalvarObsDia').addEventListener('click', async () => {
 });
 
 $('fData').addEventListener('change', () => { render(); atualizarCampoObsDia(); });
+
+// ---------------------------------------------------------------
+// Atualização automática: busca a planilha sozinho a cada 1 minuto
+// (e a entrada de gado a cada 5 minutos), para mostrar o que outras
+// pessoas lançaram em outro aparelho ou no link antigo do Diário.
+// Não atualiza enquanto alguém estiver digitando, com a janela de
+// edição aberta, com observação do dia ainda não salva, ou com a aba
+// escondida (no Curral Flux, quando outra aba está aberta).
+// ---------------------------------------------------------------
+const AUTO_SYNC_MS = 60 * 1000;
+const AUTO_ENTRADA_MS = 5 * 60 * 1000;
+let ultimaEntradaSync = Date.now();
+let autoSyncRodando = false;
+
+function telaVisivel(){
+  if(document.visibilityState !== 'visible') return false;
+  try{ if(window.frameElement && window.frameElement.offsetParent === null) return false; }catch(e){}
+  return true;
+}
+function alguemEditando(){
+  const ativo = document.activeElement;
+  if(ativo && ['INPUT','TEXTAREA','SELECT'].includes(ativo.tagName) && ativo.type !== 'date') return true;
+  if(document.querySelector('.modal-overlay.show')) return true;
+  const data = $('fData').value || todayISO();
+  if(($('fObsDia').value || '').trim() !== (obsDiariasPorData[data] || '').trim()) return true; // observação digitada e não salva
+  return false;
+}
+setInterval(async () => {
+  if(autoSyncRodando || !telaVisivel() || alguemEditando()) return;
+  const agora = Date.now();
+  if(agora - ultimaEntradaSync >= AUTO_ENTRADA_MS){ ultimaEntradaSync = agora; sincronizarEntradaGado(); }
+  if(agora - ultimaSync < AUTO_SYNC_MS) return;
+  autoSyncRodando = true;
+  try{ await sincronizar(false); } finally { autoSyncRodando = false; }
+}, 15 * 1000);
+
 loadAll();
 </script>
 </body>
