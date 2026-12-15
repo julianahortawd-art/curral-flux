@@ -1,4 +1,4 @@
-const CACHE_NAME = 'curralflux-v4';
+const CACHE_NAME = 'curralflux-v5';
 const ASSETS = [
   'https://cdn.jsdelivr.net/npm/chart.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -35,7 +35,8 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  if (url.pathname === '/' || url.pathname.endsWith('.html')) {
+  // Páginas (index e manejo.html, com ou sem ".html" no endereço): sempre busca a versão nova primeiro
+  if (e.request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
     e.respondWith(
       fetch(e.request)
         .then(res => {
