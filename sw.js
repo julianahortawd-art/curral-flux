@@ -1,4 +1,4 @@
-const CACHE_NAME = 'curralflux-v9';
+const CACHE_NAME = 'curralflux-v11';
 const ASSETS = [
   'https://cdn.jsdelivr.net/npm/chart.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
