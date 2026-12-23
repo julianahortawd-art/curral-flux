@@ -153,6 +153,11 @@
   /* ── PDF (papel claro, paisagem) ── */
   @media print{
     @page{size:A4 landscape;margin:10mm}
+    *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}  /* imprime barras e cores */
+    tfoot{display:table-row-group}       /* não repete a linha de totais a cada página */
+    .grid2{break-before:page}            /* previsão + resumo começam em página nova, inteiros */
+    .grid2 table,.metas-ano,.grafico{break-inside:avoid}
+    .mbar-trilho{border:1px solid #e3d8c4}
     body{background:#fff}
     .cf-header,.toolbar,.no-print,#trava,.modal-ov{display:none !important}
     .wrap{max-width:none;padding:0}
