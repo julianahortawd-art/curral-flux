@@ -70,6 +70,28 @@
   .kpi .val2{font-size:13px;font-weight:700;margin-top:4px}
   .kpi .lbl{font-size:12px;color:var(--sub);margin-top:4px;font-weight:500}
   .kpi .bar{position:absolute;bottom:0;left:0;width:100%;height:4px}
+  .destinos{margin-top:8px;border-top:1px dashed #eee3d2;padding-top:6px;font-size:12px}
+  .destinos div{display:flex;justify-content:space-between;gap:8px;color:var(--sub)}
+  .destinos b{color:var(--text)}
+  .metas-ano{padding:16px 18px;display:grid;gap:14px}
+  .mbar-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:13px}
+  .mbar-sub{font-size:11.5px;color:var(--sub)}
+  .mbar-num{font-size:12.5px;color:var(--sub)}
+  .mbar-trilho{position:relative;height:12px;background:#f0ebe1;border-radius:8px;overflow:visible;margin-top:6px}
+  .mbar-cheio{height:100%;border-radius:8px;transition:width .4s}
+  .mbar-marca{position:absolute;top:-4px;width:3px;height:20px;background:#3D2B1F;border-radius:2px;transform:translateX(-1px)}
+  .mbar-rodape{font-size:11.5px;color:var(--sub);margin-top:5px}
+  .mbar.geral{padding-bottom:12px;border-bottom:1px solid #f0ebe1}
+  .mbar.geral .mbar-top{font-size:15px}
+  .mbar.geral .mbar-trilho{height:18px}
+  .grafico{padding:14px 18px 4px}
+  .legenda{display:flex;gap:16px;justify-content:center;font-size:11.5px;color:var(--sub);margin-top:4px}
+  .legenda i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+  tr.mes-atual td{background:#FFF3E0 !important;font-weight:700}
+  .tabela-hist td{white-space:nowrap}
+  .est-linha{display:grid;grid-template-columns:1fr 90px 90px;gap:8px;align-items:center;margin-bottom:8px}
+  .est-linha input{margin:0}
+  .est-cab{font-size:11.5px;font-weight:700;color:var(--sub)}
   .meta-barra{height:8px;background:#f0ebe1;border-radius:6px;overflow:hidden;margin-top:8px}
   .meta-barra div{height:100%;background:var(--primary)}
 
@@ -204,13 +226,18 @@
   <div class="section-title">📊 Acumulados</div>
   <div class="kpis" id="kpis"></div>
 
+  <div id="secMetas" style="display:none">
+    <div class="section-title" id="tituloMetas">🎯 Metas do ano</div>
+    <div class="card"><div class="metas-ano" id="metasAno"></div></div>
+  </div>
+
   <div class="grid2">
     <div>
       <div class="section-title">🗓️ Previsão de compra / pagamento</div>
       <div class="card">
         <div class="card-head">
           <h2 id="tituloPrev">Previsão de compra/pagamento</h2>
-          <button class="no-print" onclick="abrirMeta()" style="padding:6px 12px;font-size:12px">✏️ Meta do mês</button>
+          <button class="no-print" id="btnMeta" onclick="abrirMeta()" style="padding:6px 12px;font-size:12px">✏️ Meta do mês</button>
         </div>
         <div class="card-body">
           <table>
@@ -239,6 +266,18 @@
     </div>
   </div>
 
+  <div class="section-title quebra" id="tituloHist">📈 Histórico de compras mês a mês</div>
+  <div class="card">
+    <div class="grafico" id="graficoHist"></div>
+    <div class="card-body">
+      <table class="tabela-hist">
+        <thead id="thHist"></thead>
+        <tbody id="tbHist"></tbody>
+        <tfoot id="tfHist"></tfoot>
+      </table>
+    </div>
+  </div>
+
   <div class="section-title quebra">🐂 Controle de contas a pagar · compromissos do mês</div>
   <div class="card">
     <div class="card-head">
@@ -259,7 +298,7 @@
     </div>
   </div>
 
-  <footer id="rodape">Grupo Agroparanã · Curral Flux · fonte: planilha "Controle de Gado a Pagar 2026" (somente leitura)</footer>
+  <footer id="rodape">Grupo Agroparanã · Curral Flux · fonte: planilha "Controle de Gado a Pagar" (somente leitura)</footer>
 </div>
 
 <!-- ===== MODAL META ===== -->
@@ -267,6 +306,8 @@
   <div class="modal">
     <div class="modal-head"><h3 id="tituloMeta">Meta do mês</h3><button class="x" onclick="fecharMeta()">✕</button></div>
     <div class="modal-body">
+      <div id="estCorpo" style="display:none"></div>
+      <div id="metaCorpo">
       <label>Meta de compra (cabeças)</label>
       <input type="number" id="mCab" min="0" inputmode="numeric">
       <label>Peso médio estimado da compra restante (@/cab)</label>
@@ -274,9 +315,10 @@
       <label>Preço estimado da compra restante (R$/@)</label>
       <input type="number" id="mPreco" min="0" step="0.01" inputmode="decimal">
       <div class="dica">O valor da "Compra Restante" = cabeças que faltam × @/cab × R$/@.</div>
+      </div>
       <div class="msg" id="msgMeta"></div>
     </div>
-    <div class="modal-foot"><button onclick="fecharMeta()">Cancelar</button><button class="primary" id="btnSalvarMeta" onclick="salvarMeta()">Salvar meta</button></div>
+    <div class="modal-foot"><button onclick="fecharMeta()">Cancelar</button><button class="primary" id="btnSalvarMeta" onclick="salvarMeta()">Salvar</button></div>
   </div>
 </div>
 
@@ -288,6 +330,8 @@ const CHAVE_SENHA = 'cf_compras_senha';
 let SENHA = '';
 let LINHAS = [];
 let METAS = {};
+let METAS_PLAN = {};   // metas da planilha (abas "Metas AAAA")
+let EST = {};          // estimativas @/cab e R$/@ da compra restante, por negócio
 let carregando = false;
 let ultimaCarga = 0;
 
@@ -339,10 +383,10 @@ async function entrar(){
   $('btnEntrar').disabled = false;
 }
 function sair(){
-  SENHA = ''; LINHAS = []; METAS = {};
+  SENHA = ''; LINHAS = []; METAS = {}; METAS_PLAN = {}; EST = {};
   try { sessionStorage.removeItem(CHAVE_SENHA); } catch(e) {}
   $('painel').style.display = 'none'; $('trava').style.display = 'flex';
-  ['kpis','tbPrev','tfPrev','tbResumo','tfResumo','tbControle','tfControle'].forEach(id => $(id).innerHTML = '');
+  ['kpis','metasAno','graficoHist','thHist','tbHist','tfHist','tbPrev','tfPrev','tbResumo','tfResumo','tbControle','tfControle'].forEach(id => $(id).innerHTML = '');
 }
 function abrirPainel(){
   $('trava').style.display = 'none'; $('painel').style.display = 'block';
@@ -360,7 +404,7 @@ async function carregar(forcar){
     const d = await chamar({ acao:'dados', forcar: !!forcar });
     if (d.erro === 'senha' || d.erro === 'bloqueado') { sair(); $('travaErro').textContent = d.mensagem || 'Senha inválida.'; return; }
     if (!d.ok) throw new Error(d.erro || 'falha ao ler a planilha');
-    LINHAS = d.linhas || []; METAS = d.metas || {};
+    LINHAS = d.linhas || []; METAS = d.metas || {}; METAS_PLAN = d.metasPlanilha || {}; EST = d.estimativas || {};
     montarMeses();
     const mod = d.planilhaModificadaEm ? new Date(d.planilhaModificadaEm).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '—';
     pill('ok', 'Planilha alterada em ' + mod + ' · lida às ' + new Date().toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' }));
@@ -382,6 +426,24 @@ function montarMeses(){
 }
 
 /* ───────── telas ───────── */
+/* ───────── metas da planilha (abas "Metas AAAA") ───────── */
+// Liga o destino da compra ("Conf. Eld.", "Panamá"…) ao negócio da aba de metas
+// ("Confinamento", "Panamá", "Recria Machos") pelas 4 primeiras letras do nome.
+const chaveNome = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 4);
+function unidadesDoAno(ano){ return (METAS_PLAN[ano] && METAS_PLAN[ano].unidades) || []; }
+function negocioDe(destino, ano){
+  const u = unidadesDoAno(ano).find(x => chaveNome(x.unidade) === chaveNome(destino));
+  return u ? u.unidade : (destino || '—');
+}
+function metaMesPlanilha(mes){
+  const us = unidadesDoAno(mes.slice(0,4));
+  if (!us.length) return null;
+  const porUnidade = {}; let total = 0;
+  us.forEach(u => { const n = u.meses[mes] || 0; porUnidade[u.unidade] = n; total += n; });
+  return { total, porUnidade };
+}
+function estimativa(unidade){ return EST[unidade] || { arrobaCab: 0, precoArroba: 0 }; }
+
 function render(){
   if (!LINHAS) return;
   const mes = $('selMes').value, ref = $('dataRef').value || hojeISO(), ano = mes.slice(0,4);
@@ -393,40 +455,49 @@ function render(){
   const pago = doMes.filter(l => l.prevPag && l.prevPag < ref);
   const aPagarMes = doMes.filter(l => !l.prevPag || l.prevPag >= ref);
   const aPagarTodos = LINHAS.filter(l => !l.prevPag || l.prevPag >= ref);
-  const meta = METAS[mes];
+  const metaPlan = metaMesPlanilha(mes);       // meta do mês vinda da aba "Metas AAAA"
+  const metaManual = METAS[mes];               // meta digitada na tela (meses sem aba de metas)
+  const metaCabMes = metaPlan ? metaPlan.total : (metaManual ? metaManual.cab : 0);
 
   const A = agrega(doAno), M = agrega(doMes), P = agrega(pago), AP = agrega(aPagarMes);
   // Pagamentos acontecem às terças e sextas: um quadro para cada dia da semana da "posição em"
   const ter = somaDias(seg, 1), sex = somaDias(seg, 4);
   const outrosDias = daSemana.filter(l => l.prevPag !== ter && l.prevPag !== sex);
-  const restante = meta ? Math.max(0, meta.cab - P.cab - AP.cab) : 0;
-  const valorRest = meta ? restante * (meta.arrobaCab||0) * (meta.precoArroba||0) : 0;
-  const pct = meta && meta.cab ? Math.min(100, (P.cab + AP.cab) / meta.cab * 100) : 0;
+  const pct = metaCabMes ? Math.min(100, (P.cab + AP.cab) / metaCabMes * 100) : 0;
 
   $('tituloPdf').textContent = `Compra de Boi Magro · ${nomeMes}/${ano} · posição em ${fmtData(ref)}`;
 
   // Cards
+  const card = (ico, val, val2, lbl, cor, extra) => `<div class="kpi"><div class="ico">${ico}</div><div class="val" style="color:${cor}">${val}</div>${val2 ? `<div class="val2">${val2}</div>` : ''}<div class="lbl">${lbl}</div>${extra||''}<div class="bar" style="background:${cor}"></div></div>`;
   const cardPagamento = (dia, dataDia, refDia) => {
     const ls = daSemana.filter(l => l.prevPag === dataDia), a = agrega(ls);
-    const pago = dataDia < refDia;
-    const sit = ls.length ? (pago ? '<span class="tag pago">Pago</span>' : '<span class="tag apagar">A pagar</span>') : '<span class="tag rest">Sem pagamento</span>';
+    const pg = dataDia < refDia;
+    const sit = ls.length ? (pg ? '<span class="tag pago">Pago</span>' : '<span class="tag apagar">A pagar</span>') : '<span class="tag rest">Sem pagamento</span>';
     const obs = (dia === 'sexta' && outrosDias.length) ? `<div class="lbl" style="color:#e65100">+ ${fmtInt(agrega(outrosDias).cab)} cab com pagamento em outro dia (${[...new Set(outrosDias.map(l => fmtData(l.prevPag).slice(0,5)))].join(', ')})</div>` : '';
     return card(dia === 'terça' ? '💵' : '💰', fmtInt(a.cab) + ' cab', fmtR$(a.valor), `Pagamento de ${dia} · ${fmtData(dataDia).slice(0,5)}`, dia === 'terça' ? '#8C4D2E' : '#2196F3', `<div style="margin-top:4px">${sit}</div>${obs}`);
   };
-  const card = (ico, val, val2, lbl, cor, extra) => `<div class="kpi"><div class="ico">${ico}</div><div class="val" style="color:${cor}">${val}</div>${val2 ? `<div class="val2">${val2}</div>` : ''}<div class="lbl">${lbl}</div>${extra||''}<div class="bar" style="background:${cor}"></div></div>`;
+  // Quantas cabeças foram para cada destino no mês
+  const destMes = {}; doMes.forEach(l => { const k = l.destino || '—'; destMes[k] = (destMes[k] || 0) + l.qtde; });
+  const listaDest = Object.keys(destMes).filter(k => destMes[k] > 0).sort((a,b) => destMes[b] - destMes[a]);
+  const extraDest = listaDest.length ? `<div class="destinos">${listaDest.map(k => `<div><span>${esc(k)}</span><b>${fmtInt(destMes[k])}</b></div>`).join('')}</div>` : '';
+
   $('kpis').innerHTML =
     card('📆', fmtInt(A.cab) + ' cab', fmtR$(A.valor), 'Acumulado · Ano ' + ano, '#1a1a2e') +
-    card('🗓️', fmtInt(M.cab) + ' cab', fmtR$(M.valor), `Acumulado · ${nomeMes}`, '#C08332') +
+    card('🗓️', fmtInt(M.cab) + ' cab', fmtR$(M.valor), `Acumulado · ${nomeMes}`, '#C08332', extraDest) +
     cardPagamento('terça', ter, ref) +
     cardPagamento('sexta', sex, ref) +
     card('⚖️', 'R$ ' + fmtNum(M.precoArroba,2) + '/@', fmtNum(M.arrobaCab,2) + ' @/cab', `Preço e peso médio · ${nomeMes}`, '#686230') +
     card('📈', 'R$ ' + fmtNum(A.precoArroba,2) + '/@', fmtNum(A.arrobaCab,2) + ' @/cab', 'Preço e peso médio · Ano', '#795548') +
-    (meta
-      ? card('🎯', fmtNum(pct,0) + '%', `${fmtInt(P.cab + AP.cab)} de ${fmtInt(meta.cab)} cab`, `Meta de ${nomeMes}`, '#FF9800', `<div class="meta-barra"><div style="width:${pct}%"></div></div>`)
+    (metaCabMes
+      ? card('🎯', fmtNum(pct,0) + '%', `${fmtInt(P.cab + AP.cab)} de ${fmtInt(metaCabMes)} cab`, `Meta de ${nomeMes}`, '#FF9800', `<div class="meta-barra"><div style="width:${pct}%"></div></div>`)
       : card('🎯', '—', 'sem meta definida', `Meta de ${nomeMes}`, '#aaa'));
 
+  renderMetasAno(ano, mes);
+  renderHistorico(ano);
+
   // Previsão
-  $('tituloPrev').textContent = `Previsão de compra/pagamento · ${nomeMes}` + (meta ? ` ${fmtInt(meta.cab)} cb.` : '');
+  $('tituloPrev').textContent = `Previsão de compra/pagamento · ${nomeMes}` + (metaCabMes ? ` ${fmtInt(metaCabMes)} cb.` : '');
+  $('btnMeta').textContent = metaPlan ? '✏️ Estimativas' : '✏️ Meta do mês';
   const porDestino = ls => { const g = {}; ls.forEach(l => { const k = l.destino || '—'; (g[k] = g[k] || []).push(l); }); return g; };
   let linhasPrev = '';
   const gp = porDestino(pago);
@@ -438,13 +509,26 @@ function render(){
     const txt = datas.length === 1 ? dataLonga(datas[0]) : datas.map(fmtData).join(' · ');
     linhasPrev += `<tr><td><span class="tag apagar">A pagar</span></td><td>${esc(dest)}</td><td class="num">${fmtInt(a.cab)}</td><td class="num">${fmtR$(a.valor)}</td><td class="cen">${txt}</td></tr>`;
   });
-  if (meta) {
+  let restCab = 0, restVal = 0;
+  if (metaPlan) {
+    // Compra restante de cada negócio = meta do negócio no mês − (comprado + a pagar desse negócio)
+    unidadesDoAno(ano).forEach(u => {
+      const metaU = metaPlan.porUnidade[u.unidade] || 0;
+      if (!metaU) return;
+      const feito = doMes.filter(l => negocioDe(l.destino, ano) === u.unidade).reduce((s,l) => s + l.qtde, 0);
+      const rest = Math.max(0, metaU - feito), e = estimativa(u.unidade);
+      const val = rest * (e.arrobaCab||0) * (e.precoArroba||0);
+      restCab += rest; restVal += val;
+      linhasPrev += `<tr><td><span class="tag rest">Compra restante</span></td><td>${esc(u.unidade)}</td><td class="num">${fmtInt(rest)}</td><td class="num">${fmtR$(val)}</td><td class="cen">Restante do mês</td></tr>`;
+    });
+  } else if (metaManual) {
+    restCab = Math.max(0, metaManual.cab - P.cab - AP.cab);
+    restVal = restCab * (metaManual.arrobaCab||0) * (metaManual.precoArroba||0);
     const destRest = (doMes[0] && doMes[0].destino) || '—';
-    linhasPrev += `<tr><td><span class="tag rest">Compra restante</span></td><td>${esc(destRest)}</td><td class="num">${fmtInt(restante)}</td><td class="num">${fmtR$(valorRest)}</td><td class="cen">Restante do mês</td></tr>`;
+    linhasPrev += `<tr><td><span class="tag rest">Compra restante</span></td><td>${esc(destRest)}</td><td class="num">${fmtInt(restCab)}</td><td class="num">${fmtR$(restVal)}</td><td class="cen">Restante do mês</td></tr>`;
   }
   $('tbPrev').innerHTML = linhasPrev || '<tr><td colspan="5" class="empty">Nenhuma compra neste mês.</td></tr>';
-  const totCab = P.cab + AP.cab + restante, totVal = P.valor + AP.valor + valorRest;
-  $('tfPrev').innerHTML = `<tr><td></td><td>Totais</td><td class="num">${fmtInt(totCab)}</td><td class="num">${fmtR$(totVal)}</td><td class="cen">${meta ? '' : '<span style="font-weight:600;color:#999">defina a meta para ver a compra restante</span>'}</td></tr>`;
+  $('tfPrev').innerHTML = `<tr><td></td><td>Totais</td><td class="num">${fmtInt(P.cab + AP.cab + restCab)}</td><td class="num">${fmtR$(P.valor + AP.valor + restVal)}</td><td class="cen">${metaCabMes ? '' : '<span style="font-weight:600;color:#999">sem meta para este mês</span>'}</td></tr>`;
 
   // Resumo a pagar (todos os pagamentos de "posição em" em diante)
   $('metaResumo').textContent = `pagamentos a partir de ${fmtData(ref)}`;
@@ -467,6 +551,83 @@ function render(){
   renderControle();
 }
 
+/* ───────── barras da meta anual (geral e por negócio) ───────── */
+// Realizado = compras do ano pela data de recebimento da informação (mesma regra do mês).
+// O tracinho na barra marca a meta acumulada até o mês escolhido.
+function renderMetasAno(ano, mes){
+  const us = unidadesDoAno(ano);
+  $('secMetas').style.display = us.length ? '' : 'none';
+  if (!us.length) return;
+  const doAnoReceb = LINHAS.filter(l => (l.receb||'').slice(0,4) === ano);
+  const realizadoPor = {}; doAnoReceb.forEach(l => { const n = negocioDe(l.destino, ano); realizadoPor[n] = (realizadoPor[n] || 0) + l.qtde; });
+  const linha = (nome, sub, feito, meta, metaAte, cor, geral) => {
+    const p = meta ? Math.min(100, feito / meta * 100) : 0;
+    const pAte = meta ? Math.min(100, metaAte / meta * 100) : 0;
+    const ritmo = metaAte ? feito / metaAte * 100 : 0;
+    return `<div class="mbar${geral ? ' geral' : ''}">
+      <div class="mbar-top"><div><b>${esc(nome)}</b>${sub ? ` <span class="mbar-sub">${esc(sub)}</span>` : ''}</div>
+        <div class="mbar-num"><b>${fmtInt(feito)}</b> de ${fmtInt(meta)} cab · <b>${fmtNum(p,1)}%</b></div></div>
+      <div class="mbar-trilho"><div class="mbar-cheio" style="width:${p}%;background:${cor}"></div>${metaAte && metaAte < meta ? `<div class="mbar-marca" style="left:${pAte}%" title="Meta até ${MESES[+mes.slice(5)-1]}: ${fmtInt(metaAte)} cab"></div>` : ''}</div>
+      <div class="mbar-rodape">Meta até ${MESES[+mes.slice(5)-1]}: ${fmtInt(metaAte)} cab${metaAte ? ` · realizado = <b style="color:${ritmo >= 100 ? '#2e7d32' : '#e65100'}">${fmtNum(ritmo,0)}%</b> do previsto até aqui` : ''}</div>
+    </div>`;
+  };
+  const cores = ['#8C4D2E','#686230','#2196F3','#795548','#7E57C2'];
+  let totMeta = 0, totAte = 0, totFeito = 0, html = '';
+  us.forEach((u, i) => {
+    const metaU = Object.values(u.meses).reduce((s,n) => s + n, 0);
+    const ateU = Object.keys(u.meses).filter(m => m <= mes).reduce((s,m) => s + u.meses[m], 0);
+    const feito = realizadoPor[u.unidade] || 0;
+    totMeta += metaU; totAte += ateU; totFeito += feito;
+    html += linha(u.unidade, u.categoria, feito, metaU, ateU, cores[i % cores.length], false);
+  });
+  // compras de destinos que não estão na aba de metas
+  Object.keys(realizadoPor).filter(n => !us.some(u => u.unidade === n)).forEach(n => {
+    totFeito += realizadoPor[n];
+    html += `<div class="mbar"><div class="mbar-top"><div><b>${esc(n)}</b> <span class="mbar-sub">sem meta na aba</span></div><div class="mbar-num"><b>${fmtInt(realizadoPor[n])}</b> cab</div></div></div>`;
+  });
+  $('tituloMetas').textContent = `🎯 Metas de ${ano}`;
+  $('metasAno').innerHTML = linha('Meta geral ' + ano, '', totFeito, totMeta, totAte, '#C08332', true) + html;
+}
+
+/* ───────── histórico de compras mês a mês ───────── */
+function renderHistorico(ano){
+  const doAno = LINHAS.filter(l => (l.receb||'').slice(0,4) === ano);
+  const destinos = [...new Set(doAno.map(l => l.destino || '—'))].sort();
+  const meses = [];
+  for (let m = 1; m <= 12; m++) {
+    const chave = ano + '-' + String(m).padStart(2,'0');
+    const ls = doAno.filter(l => l.receb.slice(0,7) === chave);
+    const mp = metaMesPlanilha(chave);
+    const meta = mp ? mp.total : (METAS[chave] ? METAS[chave].cab : 0);
+    meses.push({ chave, nome: MESES[m-1], a: agrega(ls), meta, porDest: destinos.map(d => ls.filter(l => (l.destino||'—') === d).reduce((s,l) => s + l.qtde, 0)) });
+  }
+  $('tituloHist').textContent = `📈 Histórico de compras mês a mês · ${ano}`;
+
+  // Gráfico: barras = cabeças compradas; tracinho laranja = meta do mês
+  const W = 900, H = 230, pe = 44, pd = 10, pt = 18, pb = 28, larg = (W - pe - pd) / 12;
+  const maxV = Math.max(1, ...meses.map(x => Math.max(x.a.cab, x.meta)));
+  const y = v => pt + (H - pt - pb) * (1 - v / maxV);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">`;
+  [0, .5, 1].forEach(f => { const v = maxV * f; svg += `<line x1="${pe}" x2="${W-pd}" y1="${y(v)}" y2="${y(v)}" stroke="#eee"/><text x="${pe-6}" y="${y(v)+4}" text-anchor="end" font-size="10" fill="#999">${fmtInt(v)}</text>`; });
+  meses.forEach((x, i) => {
+    const cx = pe + larg * i, bw = larg * .6, bx = cx + (larg - bw) / 2;
+    if (x.a.cab) {
+      svg += `<rect x="${bx}" y="${y(x.a.cab)}" width="${bw}" height="${y(0) - y(x.a.cab)}" rx="3" fill="#C08332"><title>${x.nome}: ${fmtInt(x.a.cab)} cab</title></rect>`;
+      svg += `<text x="${bx + bw/2}" y="${y(x.a.cab) - 4}" text-anchor="middle" font-size="10" font-weight="700" fill="#8C4D2E">${fmtInt(x.a.cab)}</text>`;
+    }
+    if (x.meta) svg += `<line x1="${bx - 4}" x2="${bx + bw + 4}" y1="${y(x.meta)}" y2="${y(x.meta)}" stroke="#FF9800" stroke-width="3"><title>Meta ${x.nome}: ${fmtInt(x.meta)} cab</title></line>`;
+    svg += `<text x="${bx + bw/2}" y="${H - 10}" text-anchor="middle" font-size="10.5" fill="#666">${x.nome.slice(0,3)}</text>`;
+  });
+  svg += '</svg>';
+  $('graficoHist').innerHTML = svg + `<div class="legenda"><span><i style="background:#C08332"></i>Cabeças compradas</span><span><i style="background:#FF9800;height:3px"></i>Meta do mês</span></div>`;
+
+  // Tabela
+  $('thHist').innerHTML = `<tr><th>Mês</th><th class="num">Cabeças</th>${destinos.map(d => `<th class="num">${esc(d)}</th>`).join('')}<th class="num">Valor da compra</th><th class="num">R$/@</th><th class="num">@/cab</th><th class="num">Meta</th><th class="num">% da meta</th></tr>`;
+  $('tbHist').innerHTML = meses.map(x => `<tr${x.chave === $('selMes').value ? ' class="mes-atual"' : ''}><td>${x.nome}</td><td class="num">${x.a.cab ? fmtInt(x.a.cab) : '—'}</td>${x.porDest.map(n => `<td class="num">${n ? fmtInt(n) : '—'}</td>`).join('')}<td class="num">${x.a.cab ? fmtR$(x.a.valor) : '—'}</td><td class="num">${x.a.cab ? fmtR$(x.a.precoArroba) : '—'}</td><td class="num">${x.a.cab ? fmtNum(x.a.arrobaCab,2) : '—'}</td><td class="num">${x.meta ? fmtInt(x.meta) : '—'}</td><td class="num">${x.meta ? fmtNum(x.a.cab / x.meta * 100, 0) + '%' : '—'}</td></tr>`).join('');
+  const T = agrega(doAno), metaT = meses.reduce((s,x) => s + x.meta, 0);
+  $('tfHist').innerHTML = `<tr><td>Total ${ano}</td><td class="num">${fmtInt(T.cab)}</td>${destinos.map((d,i) => `<td class="num">${fmtInt(meses.reduce((s,x) => s + x.porDest[i], 0))}</td>`).join('')}<td class="num">${fmtR$(T.valor)}</td><td class="num">${fmtR$(T.precoArroba)}</td><td class="num">${fmtNum(T.arrobaCab,2)}</td><td class="num">${metaT ? fmtInt(metaT) : '—'}</td><td class="num">${metaT ? fmtNum(T.cab / metaT * 100, 0) + '%' : '—'}</td></tr>`;
+}
+
 function renderControle(){
   const mes = $('selMes').value, ref = $('dataRef').value || hojeISO();
   const q = ($('busca').value || '').toLowerCase().trim();
@@ -487,10 +648,22 @@ function renderControle(){
 }
 
 /* ───────── meta do mês ───────── */
+let modoModal = 'meta';   // 'meta' (meta digitada do mês) ou 'est' (estimativas por negócio)
 function abrirMeta(){
-  const mes = $('selMes').value, m = METAS[mes] || {};
-  $('tituloMeta').textContent = `Meta de ${MESES[+mes.slice(5)-1]}/${mes.slice(0,4)}`;
-  $('mCab').value = m.cab || ''; $('mArroba').value = m.arrobaCab || ''; $('mPreco').value = m.precoArroba || '';
+  const mes = $('selMes').value, ano = mes.slice(0,4), us = unidadesDoAno(ano);
+  modoModal = (us.length && metaMesPlanilha(mes)) ? 'est' : 'meta';
+  $('estCorpo').style.display = modoModal === 'est' ? '' : 'none';
+  $('metaCorpo').style.display = modoModal === 'meta' ? '' : 'none';
+  if (modoModal === 'est') {
+    $('tituloMeta').textContent = 'Estimativa da compra restante';
+    $('estCorpo').innerHTML = `<div class="dica" style="margin:0 0 10px">As metas de ${ano} vêm da aba "${esc(METAS_PLAN[ano].aba)}" da planilha. Aqui você ajusta só o peso e o preço usados para estimar o valor da compra restante de cada negócio.</div>
+      <div class="est-linha"><span class="est-cab">Negócio</span><span class="est-cab">@/cab</span><span class="est-cab">R$/@</span></div>` +
+      us.map((u, i) => { const e = estimativa(u.unidade); return `<div class="est-linha"><span>${esc(u.unidade)}</span><input type="number" step="0.01" min="0" inputmode="decimal" id="estA${i}" value="${e.arrobaCab || ''}"><input type="number" step="0.01" min="0" inputmode="decimal" id="estP${i}" value="${e.precoArroba || ''}"></div>`; }).join('');
+  } else {
+    const m = METAS[mes] || {};
+    $('tituloMeta').textContent = `Meta de ${MESES[+mes.slice(5)-1]}/${ano}`;
+    $('mCab').value = m.cab || ''; $('mArroba').value = m.arrobaCab || ''; $('mPreco').value = m.precoArroba || '';
+  }
   $('msgMeta').textContent = '';
   $('modalMeta').classList.add('show');
 }
@@ -498,9 +671,18 @@ function fecharMeta(){ $('modalMeta').classList.remove('show'); }
 async function salvarMeta(){
   const btn = $('btnSalvarMeta'); btn.disabled = true; $('msgMeta').textContent = 'Salvando…'; $('msgMeta').style.color = '#666';
   try {
-    const d = await chamar({ acao:'salvarMeta', mes: $('selMes').value, cab: $('mCab').value, arrobaCab: $('mArroba').value, precoArroba: $('mPreco').value });
-    if (!d.ok) throw new Error(d.mensagem || d.erro);
-    METAS = d.metas || METAS; fecharMeta(); render();
+    if (modoModal === 'est') {
+      const est = Object.assign({}, EST);
+      unidadesDoAno($('selMes').value.slice(0,4)).forEach((u, i) => { est[u.unidade] = { arrobaCab: $('estA'+i).value, precoArroba: $('estP'+i).value }; });
+      const d = await chamar({ acao:'salvarEstimativas', estimativas: est });
+      if (!d.ok) throw new Error(d.mensagem || d.erro);
+      EST = d.estimativas || EST;
+    } else {
+      const d = await chamar({ acao:'salvarMeta', mes: $('selMes').value, cab: $('mCab').value, arrobaCab: $('mArroba').value, precoArroba: $('mPreco').value });
+      if (!d.ok) throw new Error(d.mensagem || d.erro);
+      METAS = d.metas || METAS;
+    }
+    fecharMeta(); render();
   } catch(e) { $('msgMeta').textContent = '⚠️ ' + (e.message || e); $('msgMeta').style.color = '#c62828'; }
   btn.disabled = false;
 }
