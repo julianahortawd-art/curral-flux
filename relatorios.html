@@ -45,6 +45,8 @@
   .trava-box p{font-size:13px;color:var(--sub);margin-bottom:20px}
   .trava-box input{width:100%;padding:12px 14px;font-size:16px;border-radius:10px;margin-bottom:10px;text-align:center;letter-spacing:2px}
   .trava-box button{width:100%;padding:12px;font-size:15px;border-radius:10px}
+  .lembrar{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--sub);margin:2px 0 14px;cursor:pointer}
+  .lembrar input{width:18px !important;height:18px;margin:0 !important;padding:0;accent-color:var(--primary)}
   .trava-erro{color:#c62828;font-size:13px;font-weight:600;min-height:18px;margin-top:10px}
 
   .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border-radius:14px;padding:12px 16px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
@@ -120,6 +122,7 @@
     <h2>Área restrita</h2>
     <p>Repositório de relatórios diários.<br>Digite a senha para ver os arquivos.</p>
     <input type="password" id="campoSenha" placeholder="Senha" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()">
+    <label class="lembrar"><input type="checkbox" id="lembrar" checked> Manter conectado neste aparelho</label>
     <button class="primary" id="btnEntrar" onclick="entrar()">Entrar</button>
     <div class="trava-erro" id="travaErro"></div>
   </div>
@@ -200,14 +203,14 @@ async function entrar(){
   SENHA = s;
   try {
     const d = await chamar({ acao:'login' });
-    if (d.ok) { try { sessionStorage.setItem(CHAVE_SENHA, s); } catch(e) {} $('campoSenha').value = ''; $('travaErro').textContent = ''; abrirPainel(); }
+    if (d.ok) { try { sessionStorage.setItem(CHAVE_SENHA, s); if ($('lembrar').checked) localStorage.setItem(CHAVE_SENHA, s); else localStorage.removeItem(CHAVE_SENHA); } catch(e) {} $('campoSenha').value = ''; $('travaErro').textContent = ''; abrirPainel(); }
     else { SENHA = ''; $('travaErro').textContent = d.mensagem || d.erro || 'Não foi possível entrar.'; }
   } catch(e) { if (SENHA) { SENHA = ''; $('travaErro').textContent = e.message || 'Erro de conexão.'; } }
   $('btnEntrar').disabled = false;
 }
 function sair(){
   SENHA = ''; LINHAS = [];
-  try { sessionStorage.removeItem(CHAVE_SENHA); } catch(e) {}
+  try { sessionStorage.removeItem(CHAVE_SENHA); localStorage.removeItem(CHAVE_SENHA); } catch(e) {}
   $('painel').style.display = 'none'; $('trava').style.display = 'flex';
   $('kpis').innerHTML = ''; $('tbLista').innerHTML = '';
 }
@@ -307,7 +310,8 @@ function telaVisivel(){
 }
 setInterval(() => { if (SENHA && !carregando && telaVisivel() && Date.now() - ultimaCarga >= 5*60*1000) carregar(); }, 20*1000);
 
-try { SENHA = sessionStorage.getItem(CHAVE_SENHA) || ''; } catch(e) { SENHA = ''; }
+// Senha lembrada neste aparelho ("Manter conectado") ou só nesta sessão do navegador
+try { SENHA = sessionStorage.getItem(CHAVE_SENHA) || localStorage.getItem(CHAVE_SENHA) || ''; } catch(e) { SENHA = ''; }
 if (SENHA) abrirPainel(); else setTimeout(() => $('campoSenha').focus(), 100);
 </script>
 </body>
