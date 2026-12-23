@@ -49,6 +49,8 @@
   .trava-box p{font-size:13px;color:var(--sub);margin-bottom:20px}
   .trava-box input{width:100%;padding:12px 14px;font-size:16px;border-radius:10px;margin-bottom:10px;text-align:center;letter-spacing:2px}
   .trava-box button{width:100%;padding:12px;font-size:15px;border-radius:10px}
+  .lembrar{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--sub);margin:2px 0 14px;cursor:pointer}
+  .lembrar input{width:18px !important;height:18px;margin:0 !important;padding:0;accent-color:var(--primary)}
   .trava-erro{color:#c62828;font-size:13px;font-weight:600;min-height:18px;margin-top:10px}
 
   /* ── BARRA ── */
@@ -201,6 +203,7 @@
     <h2>Área restrita</h2>
     <p>Compra de Boi Magro · contas a pagar.<br>Digite a senha para ver os dados.</p>
     <input type="password" id="campoSenha" placeholder="Senha" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()">
+    <label class="lembrar"><input type="checkbox" id="lembrar" checked> Manter conectado neste aparelho</label>
     <button class="primary" id="btnEntrar" onclick="entrar()">Entrar</button>
     <div class="trava-erro" id="travaErro"></div>
   </div>
@@ -377,7 +380,7 @@ async function entrar(){
   try {
     const d = await chamar({ acao:'login' });
     if (d.ok) {
-      try { sessionStorage.setItem(CHAVE_SENHA, s); } catch(e) {}
+      try { sessionStorage.setItem(CHAVE_SENHA, s); if ($('lembrar').checked) localStorage.setItem(CHAVE_SENHA, s); else localStorage.removeItem(CHAVE_SENHA); } catch(e) {}
       $('campoSenha').value = ''; $('travaErro').textContent = '';
       abrirPainel();
     } else {
@@ -389,7 +392,7 @@ async function entrar(){
 }
 function sair(){
   SENHA = ''; LINHAS = []; METAS = {}; METAS_PLAN = {}; EST = {};
-  try { sessionStorage.removeItem(CHAVE_SENHA); } catch(e) {}
+  try { sessionStorage.removeItem(CHAVE_SENHA); localStorage.removeItem(CHAVE_SENHA); } catch(e) {}
   $('painel').style.display = 'none'; $('trava').style.display = 'flex';
   ['kpis','metasAno','graficoHist','thHist','tbHist','tfHist','tbPrev','tfPrev','tbResumo','tfResumo','tbControle','tfControle'].forEach(id => $(id).innerHTML = '');
 }
@@ -704,7 +707,8 @@ setInterval(() => {
 }, 20*1000);
 
 /* ───────── início ───────── */
-try { SENHA = sessionStorage.getItem(CHAVE_SENHA) || ''; } catch(e) { SENHA = ''; }
+// Senha lembrada neste aparelho ("Manter conectado") ou só nesta sessão do navegador
+try { SENHA = sessionStorage.getItem(CHAVE_SENHA) || localStorage.getItem(CHAVE_SENHA) || ''; } catch(e) { SENHA = ''; }
 if (SENHA) abrirPainel(); else setTimeout(() => $('campoSenha').focus(), 100);
 </script>
 </body>
