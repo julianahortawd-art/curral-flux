@@ -532,7 +532,7 @@ window.addEventListener('load', function(){
   <button id="tab-alertas" onclick="trocarAba('alertas')" style="padding:12px 24px;background:none;border:none;border-bottom:3px solid transparent;color:rgba(255,255,255,0.75);font-size:14px;font-weight:600;cursor:pointer;letter-spacing:0.5px;">🚨 Alertas <span id="badge-alertas" style="display:none;background:#8C4D2E;color:#fff;font-size:10px;padding:1px 6px;border-radius:10px;margin-left:4px;"></span></button>
   <button id="tab-projecao" onclick="trocarAba('projecao')" style="padding:12px 24px;background:none;border:none;border-bottom:3px solid transparent;color:rgba(255,255,255,0.75);font-size:14px;font-weight:600;cursor:pointer;letter-spacing:0.5px;">📅 Projeção</button>
   <button id="tab-manejo" onclick="trocarAba('manejo')" style="padding:12px 24px;background:none;border:none;border-bottom:3px solid transparent;color:rgba(255,255,255,0.75);font-size:14px;font-weight:600;cursor:pointer;letter-spacing:0.5px;flex-shrink:0;">📋 Diário de Manejo</button>
-  <button id="tab-compras" onclick="trocarAba('compras')" style="padding:12px 24px;background:none;border:none;border-bottom:3px solid transparent;color:rgba(255,255,255,0.75);font-size:14px;font-weight:600;cursor:pointer;letter-spacing:0.5px;flex-shrink:0;">💰 Compra de Boi Magro</button>
+  <button id="tab-compras" onclick="trocarAba('compras')" style="padding:12px 24px;background:none;border:none;border-bottom:3px solid transparent;color:rgba(255,255,255,0.75);font-size:14px;font-weight:600;cursor:pointer;letter-spacing:0.5px;flex-shrink:0;">💰 Compra e Venda Confinamento</button>
   <button id="tab-relatorios" onclick="trocarAba('relatorios')" style="padding:12px 24px;background:none;border:none;border-bottom:3px solid transparent;color:rgba(255,255,255,0.75);font-size:14px;font-weight:600;cursor:pointer;letter-spacing:0.5px;flex-shrink:0;">📁 Relatórios</button>
   <button id="tab-config" onclick="trocarAba('config')" style="padding:12px 24px;background:none;border:none;border-bottom:3px solid transparent;color:rgba(255,255,255,0.75);font-size:14px;font-weight:600;cursor:pointer;letter-spacing:0.5px;">⚙️ Configurações</button>
 </div>
@@ -1409,15 +1409,29 @@ window.addEventListener('load', function(){
       style="width:100%;height:80vh;border:none;border-radius:14px;background:#f0f2f5;box-shadow:0 2px 8px rgba(0,0,0,0.07);display:block;"></iframe>
   </div>
 
-  <!-- COMPRA DE BOI MAGRO (área com senha — Apps Script próprio; abre aqui dentro) -->
+  <!-- COMPRA E VENDA CONFINAMENTO (área com senha — Apps Script próprio; abre aqui dentro)
+       Dois botões: Compra de Boi Magro (compras.html) e Venda (venda.html). -->
+  <style>
+    .cv-abas{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+    .cv-aba{padding:10px 20px;border-radius:10px;border:1.5px solid var(--border);background:var(--card);color:var(--text);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:.15s}
+    .cv-aba:hover{border-color:#C08332;color:#C08332}
+    .cv-aba.ativa{background:#C08332;border-color:#C08332;color:#fff;box-shadow:0 2px 8px rgba(192,131,50,.35)}
+    @media (max-width:600px){ .cv-abas{gap:6px} .cv-aba{flex:1;padding:10px 8px;font-size:13px} }
+  </style>
   <div id="secao-compras" style="display:none;">
+    <div class="cv-abas">
+      <button type="button" class="cv-aba ativa" id="cv-btn-compra" onclick="trocarCompraVenda('compra')">🐂 Compra de Boi Magro</button>
+      <button type="button" class="cv-aba" id="cv-btn-venda" onclick="trocarCompraVenda('venda')">🚚 Venda</button>
+    </div>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-      <div class="section-title" style="margin:0;flex:1;min-width:200px;">💰 Compra de Boi Magro · contas a pagar</div>
-      <a href="compras.html" target="_blank" rel="noopener"
+      <div class="section-title" id="cv-titulo" style="margin:0;flex:1;min-width:200px;">🐂 Compra de Boi Magro · contas a pagar</div>
+      <a id="cv-tela-cheia" href="compras.html" target="_blank" rel="noopener"
         style="padding:7px 14px;border-radius:8px;border:1.5px solid var(--border);background:var(--card);color:var(--text);font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;">↗ Abrir em tela cheia</a>
     </div>
     <iframe id="frame-compras" title="Compra de Boi Magro"
       style="width:100%;height:80vh;border:none;border-radius:14px;background:#f0f2f5;box-shadow:0 2px 8px rgba(0,0,0,0.07);display:block;"></iframe>
+    <iframe id="frame-venda" title="Venda do Confinamento"
+      style="width:100%;height:80vh;border:none;border-radius:14px;background:#f0f2f5;box-shadow:0 2px 8px rgba(0,0,0,0.07);display:none;"></iframe>
   </div>
 
   <!-- RELATÓRIOS (repositório automático dos e-mails, com senha — Apps Script próprio) -->
@@ -3454,17 +3468,32 @@ window.addEventListener('resize', ajustarAlturaManejo);
 // ── COMPRA DE BOI MAGRO (aba com senha) ──
 // Página à parte (compras.html, mesma pasta do site). A senha é conferida
 // pelo Apps Script dela — sem a senha certa, nenhum dado chega à tela.
-function abrirCompras() {
-  var fr = document.getElementById('frame-compras');
-  if (!fr) return;
-  if (!fr.getAttribute('src')) fr.setAttribute('src', 'compras.html');
+// Dentro da aba há dois botões: Compra de Boi Magro e Venda (venda.html).
+var CV_ATUAL = 'compra';
+function abrirCompras() { trocarCompraVenda(CV_ATUAL); }
+function trocarCompraVenda(qual) {
+  CV_ATUAL = (qual === 'venda') ? 'venda' : 'compra';
+  var venda = CV_ATUAL === 'venda';
+  var frC = document.getElementById('frame-compras'), frV = document.getElementById('frame-venda');
+  if (!frC || !frV) return;
+  var fr = venda ? frV : frC;
+  if (!fr.getAttribute('src')) fr.setAttribute('src', venda ? 'venda.html' : 'compras.html');
+  frC.style.display = venda ? 'none' : 'block';
+  frV.style.display = venda ? 'block' : 'none';
+  document.getElementById('cv-btn-compra').classList.toggle('ativa', !venda);
+  document.getElementById('cv-btn-venda').classList.toggle('ativa', venda);
+  document.getElementById('cv-titulo').textContent = venda ? '🚚 Venda do confinamento · planilha de venda' : '🐂 Compra de Boi Magro · contas a pagar';
+  document.getElementById('cv-tela-cheia').setAttribute('href', venda ? 'venda.html' : 'compras.html');
   setTimeout(ajustarAlturaCompras, 60);
 }
 function ajustarAlturaCompras() {
-  var fr = document.getElementById('frame-compras');
   var sec = document.getElementById('secao-compras');
-  if (!fr || !sec || sec.style.display === 'none') return;
-  fr.style.height = Math.max(520, window.innerHeight - Math.max(0, fr.getBoundingClientRect().top) - 12) + 'px';
+  if (!sec || sec.style.display === 'none') return;
+  ['frame-compras','frame-venda'].forEach(function(id){
+    var fr = document.getElementById(id);
+    if (!fr || fr.style.display === 'none') return;
+    fr.style.height = Math.max(520, window.innerHeight - Math.max(0, fr.getBoundingClientRect().top) - 12) + 'px';
+  });
 }
 window.addEventListener('resize', ajustarAlturaCompras);
 
@@ -3957,7 +3986,7 @@ function logoutPainel() {
   ['curralflux_user','cf_compras_senha','cf_relatorios_senha'].forEach(function(k){
     try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) {}
   });
-  ['frame-compras','frame-relatorios'].forEach(function(id){ var f = document.getElementById(id); if (f) f.removeAttribute('src'); });
+  ['frame-compras','frame-venda','frame-relatorios'].forEach(function(id){ var f = document.getElementById(id); if (f) f.removeAttribute('src'); });
   mostrarTela('landing');
 }
 
